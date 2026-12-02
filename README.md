@@ -1,24 +1,35 @@
-# md2kindle
+<p align="center">
+  <img src="./assets/logo.svg" alt="md2kindle — Kindle Paperwhite logo" width="640" />
+</p>
 
-Cross-agent AI skills & plugins for converting Markdown documents into **Kindle Paperwhite–optimized EPUB 3 e-books** (`md-to-epub`) and **optionally sending them to Kindle** (`send-to-kindle`).
+<p align="center">
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-111827.svg" alt="License: Apache 2.0" /></a>
+  <img src="https://img.shields.io/badge/Python-3.9%2B_stdlib-3776AB.svg" alt="Python 3.9+ stdlib" />
+  <img src="https://img.shields.io/badge/Dependencies-Zero-16a34a.svg" alt="Zero dependencies" />
+  <img src="https://img.shields.io/badge/Standard-Agent_Skills-6366f1.svg" alt="Agent Skills Open Standard" />
+</p>
 
-Built on the **Agent Skills Open Standard** (`SKILL.md`) with thin native plugin manifests so one repository installs cleanly into **Antigravity (AGY)**, **Claude Code**, **OpenAI Codex**, **ChatGPT**, **Gemini CLI**, **Cursor**, and **`skills.sh`**.
+Cross-agent AI skills & plugins for converting Markdown documents into **Kindle Paperwhite–optimized EPUB 3 e-books** (`md-to-epub`) and **optionally delivering them to Kindle** (`send-to-kindle`).
+
+Built once on the **Agent Skills Open Standard** (`SKILL.md`) with thin native manifests so a single repository works across **Antigravity (AGY)**, **Claude Code**, **OpenAI Codex**, **ChatGPT**, **Gemini CLI**, **Cursor**, and **`skills.sh`**.
+
+---
 
 ## Why md2kindle?
 
-- **Zero required dependencies**: Both skills run on Python 3.9+ standard library alone—no `pip install`, no `node_modules`, no broken venvs inside agent sandboxes.
+- **Zero required dependencies**: Both skills run on Python 3.9+ standard library alone—no `pip install`, no `node_modules`, and no broken virtualenvs inside sandboxed AI agent shells.
 - **Kindle Paperwhite & Send-to-Kindle (KFX) compliant**:
-  - Uncompressed `mimetype` entry first in archive, strict UTF-8 XML (no BOM, no `&nbsp;`), dual `nav.xhtml` + `toc.ncx` navigation.
+  - Uncompressed `mimetype` entry first with empty extra header, strict UTF-8 XML (no BOM, no `&nbsp;`), and dual `nav.xhtml` + `toc.ncx` navigation for Kindle's *Go To → Table of Contents*.
   - **Narrow-screen table reflow**: Wide 4+ column tables automatically convert into readable stacked key-value cards on 6.8"–7" E-Ink displays (`--table-mode auto|cards|table`).
-  - **Dark-Mode & font-slider safe CSS**: Never hardcodes body colors, backgrounds, or fonts.
-  - **Rich Markdown**: YAML frontmatter, chapter splitting on H1/H2, GitHub Alerts (`[!NOTE]`/`[!WARNING]`/...), Kindle pop-up footnotes, task lists, local images, optional LaTeX → MathML (stripping `<menclose>` to avoid KFX Error E016), and Mermaid diagram rendering (`mmdc`/`merman-cli` → Kroki POST → `mermaid.ink` → clean code fallback).
+  - **Dark-Mode & font-slider safe CSS**: Never hardcodes body text color, background, or font family.
+  - **Rich Markdown**: YAML frontmatter, automatic chapter splitting on H1/H2, GitHub Alerts (`[!NOTE]` / `[!WARNING]` / ...), Kindle pop-up footnotes (`noteref`/`footnote`), task lists, local image embedding, optional LaTeX → MathML (stripping `<menclose>` to avoid Amazon KFX Error E016), and Mermaid rendering (`mmdc`/`merman-cli` → Kroki POST → `mermaid.ink` → clean code fallback).
   - **Built-in self-validator** runs automatically on every generated `.epub`.
 - **Optional, ToS-safe Kindle delivery (`send-to-kindle`)**:
-  - `web` — zero-config handoff opening `amazon.com/sendtokindle` + revealing file (200 MB cap).
-  - `smtp` — automated headless email to `@kindle.com` with Gmail / Fastmail / iCloud / custom presets and size preflight checks.
-  - `app` / `mailapp` — macOS Send to Kindle.app or pre-filled Mail.app draft (zero stored secrets).
+  - `web` — zero-config handoff opening `amazon.com/sendtokindle` + revealing the file (200 MB cap).
+  - `smtp` — automated headless email to `@kindle.com` with Gmail / Fastmail / iCloud / custom presets, attachment size preflight checks, and Amazon prefix-similarity warnings.
+  - `app` / `mailapp` — macOS *Send to Kindle.app* or pre-filled *Mail.app* draft (zero stored secrets).
   - `resend` — HTTPS API delivery for CI or blocked SMTP ports.
-  - Secrets are **never** stored in config files or passed as CLI flags (env vars or OS Keychain only).
+  - Secrets are **never** stored in config files or passed via CLI flags (environment variables or OS Keychain only).
 
 ---
 
@@ -45,7 +56,8 @@ npx skills add mrmike/md2kindle --skill md-to-epub
 ### Antigravity (AGY)
 ```bash
 agy plugin install https://github.com/mrmike/md2kindle
-# Or install skills locally via scripts/install.sh --target agy
+# Or link skills locally:
+./scripts/install.sh --target agy
 ```
 
 ### Claude Code
@@ -81,32 +93,48 @@ cd md2kindle
 
 ---
 
-## Direct CLI Usage
+## How to Use
 
-### 1. Convert Markdown to Kindle EPUB 3
+### 1. Ask Your AI Agent Naturally
+Once installed, just prompt your agent (AGY, Claude Code, Codex, Cursor, Gemini CLI):
+
+- *"Convert `docs/architecture.md` to a Kindle Paperwhite EPUB."*
+- *"Package all Markdown files in `docs/` into an offline EPUB called `handbook.epub` with wide tables formatted as cards."*
+- *"Convert this spec to EPUB and send it to my Kindle."*
+
+### 2. Direct CLI — Markdown to Kindle EPUB 3
 ```bash
+# Convert a single Markdown file (auto-validates EPUB 3 + KFX compliance)
 python3 skills/md-to-epub/scripts/md_to_epub.py spec.md -o spec.epub
 
-# Private doc (offline Mermaid fallback), custom title, strict 48-char code wrap
+# Private docs folder (offline Mermaid fallback), custom metadata, strict 48-char code wrap
 python3 skills/md-to-epub/scripts/md_to_epub.py docs/ -o handbook.epub \
   --title "Engineering Handbook" \
+  --author "Your Team" \
   --offline \
   --code-wrap 48
+
+# Add a cover image and force stacked cards for all tables
+python3 skills/md-to-epub/scripts/md_to_epub.py spec.md -o spec.epub \
+  --cover cover.jpg \
+  --table-mode cards
 ```
 
-### 2. Optionally Send to Kindle
+### 3. Direct CLI — Optional Send to Kindle
 ```bash
-# Zero-config browser handoff (200 MB cap)
+# Zero-config browser handoff (opens amazon.com/sendtokindle + reveals file; 200 MB cap)
 python3 skills/send-to-kindle/scripts/send_to_kindle.py send spec.epub --method web
 
 # 90-second interactive setup for automated SMTP email to @kindle.com
 python3 skills/send-to-kindle/scripts/send_to_kindle.py setup
 python3 skills/send-to-kindle/scripts/send_to_kindle.py test
 
-# Dry-run then send
+# Dry-run first, then send
 python3 skills/send-to-kindle/scripts/send_to_kindle.py send spec.epub --dry-run
 python3 skills/send-to-kindle/scripts/send_to_kindle.py send spec.epub
 ```
+
+See [`skills/send-to-kindle/references/delivery-setup.md`](./skills/send-to-kindle/references/delivery-setup.md) for Gmail / Fastmail / iCloud / Resend setup and the Amazon `@kindle.com` prefix tip.
 
 ---
 
@@ -114,6 +142,9 @@ python3 skills/send-to-kindle/scripts/send_to_kindle.py send spec.epub
 
 ```text
 md2kindle/
+├── AGENTS.md                        # Contributor & AI-agent repository rules
+├── assets/
+│   └── logo.svg                     # Kindle Paperwhite project logo
 ├── skills/
 │   ├── md-to-epub/                  # Core skill (Agent Skills Open Standard)
 │   │   ├── SKILL.md
@@ -135,12 +166,16 @@ md2kindle/
 └── tests/                           # Unit & integration tests
 ```
 
+---
+
 ## Development & Tests
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
+See [AGENTS.md](./AGENTS.md) and [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines.
+
 ## License
 
-MIT — see [LICENSE](./LICENSE).
+Licensed under the **Apache License, Version 2.0** — see [LICENSE](./LICENSE) for details.

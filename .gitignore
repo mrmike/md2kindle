@@ -1,9 +1,26 @@
+# Python
 __pycache__/
 *.py[cod]
-*.epub
-.DS_Store
-.env
+*$py.class
 .venv/
+venv/
 dist/
 build/
 *.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Generated books & local secrets/config
+*.epub
+.env
+.env.*
+config.json
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~

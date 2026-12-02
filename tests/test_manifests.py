@@ -1,6 +1,7 @@
 import json
 import re
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -21,6 +22,8 @@ class TestAgentManifests(unittest.TestCase):
             data = json.loads(path.read_text(encoding="utf-8"))
             self.assertIsInstance(data, dict)
             self.assertIn("name", data)
+            if "license" in data:
+                self.assertEqual(data["license"], "Apache-2.0", f"{path} should use Apache-2.0")
 
     def test_skills_conform_to_agent_skills_standard(self):
         skills_dir = REPO_ROOT / "skills"
@@ -34,7 +37,16 @@ class TestAgentManifests(unittest.TestCase):
             self.assertIsNotNone(m_name, f"{skill_md} missing valid name")
             self.assertEqual(m_name.group(1), expected)
             self.assertIn("description:", text)
+            self.assertIn("license: Apache-2.0", text)
             self.assertTrue((skill_dir / "agents" / "openai.yaml").exists())
+
+    def test_repo_hygiene_and_logo_svg(self):
+        self.assertTrue((REPO_ROOT / "AGENTS.md").exists())
+        self.assertTrue((REPO_ROOT / ".gitignore").exists())
+        self.assertIn("Apache License", (REPO_ROOT / "LICENSE").read_text(encoding="utf-8"))
+        logo = REPO_ROOT / "assets" / "logo.svg"
+        self.assertTrue(logo.exists())
+        ET.fromstring(logo.read_bytes())
 
 
 if __name__ == "__main__":

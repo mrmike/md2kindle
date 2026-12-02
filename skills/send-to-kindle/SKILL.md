@@ -6,7 +6,7 @@ description: >-
   automated SMTP email to @kindle.com, macOS Send to Kindle.app / Mail.app,
   or Resend API). Use when the user explicitly asks to send or email an EPUB
   to their Kindle or wants to configure Kindle delivery.
-license: MIT
+license: Apache-2.0
 compatibility: >-
   Requires Python 3.9+ (stdlib only; zero required dependencies). Network
   access required for smtp and resend adapters; macOS required for app and

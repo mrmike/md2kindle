@@ -7,7 +7,7 @@ description: >-
   an EPUB, prepare a document for Kindle/e-reader reading, or package
   technical docs with tables, code blocks, callouts, footnotes, or Mermaid
   diagrams into an e-book.
-license: MIT
+license: Apache-2.0
 compatibility: >-
   Requires Python 3.9+ (stdlib only; zero required dependencies). Optional:
   mmdc or merman-cli for offline Mermaid PNG rendering; network access if

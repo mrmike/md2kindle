@@ -3,7 +3,7 @@
   "name": "md2kindle",
   "version": "1.0.0",
   "description": "Cross-agent skills for converting Markdown documents into Kindle Paperwhite-optimized EPUB 3 e-books and optionally sending them to Kindle.",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "homepage": "https://github.com/mrmike/md2kindle",
   "repository": "https://github.com/mrmike/md2kindle",
   "skills": "./skills/",
