@@ -1,0 +1,20 @@
+{
+  "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
+  "name": "md2kindle",
+  "version": "1.0.0",
+  "description": "Agent skills for converting Markdown files into Kindle Paperwhite-optimized EPUB 3 e-books and optionally delivering them to Kindle.",
+  "author": {
+    "name": "mrmike"
+  },
+  "homepage": "https://github.com/mrmike/md2kindle",
+  "repository": "https://github.com/mrmike/md2kindle",
+  "license": "MIT",
+  "keywords": [
+    "markdown",
+    "epub",
+    "kindle",
+    "paperwhite",
+    "agent-skills",
+    "send-to-kindle"
+  ]
+}

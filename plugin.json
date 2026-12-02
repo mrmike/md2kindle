@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "md2kindle",
+  "version": "1.0.0",
+  "description": "Cross-agent skills for converting Markdown documents into Kindle Paperwhite-optimized EPUB 3 e-books and optionally sending them to Kindle.",
+  "license": "MIT",
+  "homepage": "https://github.com/mrmike/md2kindle",
+  "repository": "https://github.com/mrmike/md2kindle",
+  "skills": "./skills/",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "md2kindle",
+        "shortDescription": "Convert Markdown to Kindle Paperwhite EPUB 3 and optionally send to Kindle.",
+        "longDescription": "Zero-dependency skills that turn Markdown specifications, articles, and documentation folders into Send-to-Kindle validated EPUB 3 e-books with narrow-screen E-Ink table reflow, pop-up footnotes, and optional Kindle delivery.",
+        "developerName": "mrmike",
+        "category": "Productivity",
+        "capabilities": [
+          "Interactive"
+        ],
+        "defaultPrompt": "Convert this Markdown document into a Kindle Paperwhite-ready EPUB 3 file."
+      }
+    }
+  }
+}

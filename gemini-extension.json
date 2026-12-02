@@ -1,0 +1,6 @@
+{
+  "$schema": "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/packages/cli/schemas/gemini-extension.json",
+  "name": "md2kindle",
+  "version": "1.0.0",
+  "description": "Agent skills for converting Markdown files into Kindle Paperwhite-ready EPUB 3 e-books and optionally sending them to Kindle."
+}

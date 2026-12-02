@@ -1,0 +1,19 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "md2kindle-marketplace",
+  "owner": {
+    "name": "mrmike"
+  },
+  "metadata": {
+    "description": "Kindle-optimized Markdown-to-EPUB 3 conversion and optional Send-to-Kindle delivery skills.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "md2kindle",
+      "description": "Convert Markdown docs into Kindle Paperwhite-ready EPUB 3 e-books and optionally send them to Kindle.",
+      "version": "1.0.0",
+      "source": "./"
+    }
+  ]
+}
