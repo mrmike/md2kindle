@@ -5,7 +5,7 @@ This file gives AI coding agents working inside `md2kindle` the architectural ru
 ## Project Overview
 
 `md2kindle` is an Apache-2.0 open-source collection of cross-agent skills and plugin manifests for:
-1. **`skills/md-to-epub/`** — Converting Markdown files/folders into Kindle Paperwhite–optimized, Send-to-Kindle–valid EPUB 3 e-books.
+1. **`skills/md-to-epub/`** — Converting Markdown files/folders into Kindle-optimized, Send-to-Kindle–valid EPUB 3 e-books.
 2. **`skills/send-to-kindle/`** — Optionally delivering `.epub` files to Kindle via ToS-compliant adapters (`web`, `smtp`, `app`, `mailapp`, `resend`).
 
 ## Non-Negotiable Invariants

@@ -1,7 +1,7 @@
 version: "1.0"
 interface:
   display_name: "Send EPUB to Kindle"
-  short_description: "Optionally deliver EPUB files to Kindle Paperwhite via SMTP, Web, macOS App/Mail, or Resend."
+  short_description: "Optionally deliver EPUB files to Kindle via SMTP, Web, macOS App/Mail, or Resend."
   color: "#1F2937"
 dependencies:
   allow_implicit_invocation: false

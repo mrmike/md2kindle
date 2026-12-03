@@ -2,7 +2,7 @@
 name: md-to-epub
 description: >-
   Convert Markdown files, specs, or documentation folders into clean,
-  Kindle Paperwhite and E-Ink optimized EPUB 3 e-books that pass Amazon
+  Kindle and E-Ink optimized EPUB 3 e-books that pass Amazon
   Send-to-Kindle conversion. Use when the user asks to turn Markdown into
   an EPUB, prepare a document for Kindle/e-reader reading, or package
   technical docs with tables, code blocks, callouts, footnotes, or Mermaid
@@ -10,8 +10,9 @@ description: >-
 license: Apache-2.0
 compatibility: >-
   Requires Python 3.9+ (stdlib only; zero required dependencies). Optional:
-  mmdc or merman-cli for offline Mermaid PNG rendering; network access if
-  using Kroki/mermaid.ink remote Mermaid rendering.
+  mmdc or merman-cli for offline Mermaid PNG rendering; Pillow for transparent
+  PNG flattening and screen-fit image downscaling; network access if using
+  Kroki/mermaid.ink remote Mermaid rendering.
 metadata:
   author: md2kindle
   version: "1.0.0"
@@ -19,13 +20,13 @@ metadata:
 
 # Markdown to Kindle-Ready EPUB 3
 
-Convert one or more Markdown files (or a directory of `.md` files) into a validated, E-Ink–friendly EPUB 3 file tailored for narrow Kindle Paperwhite screens and Amazon's Send-to-Kindle (KFX) converter.
+Convert one or more Markdown files (or a directory of `.md` files) into a validated, E-Ink–friendly EPUB 3 file tailored for Kindle displays and Amazon's Send-to-Kindle (KFX) converter.
 
 ## Procedure
 
 1. **Locate inputs and output path**
    - Identify the Markdown file(s) or folder to convert and choose an output `.epub` path (defaults to `<input>.epub`).
-   - Check if the user wants a custom `--title`, `--author`, `--cover`, or `--offline` mode (private docs should use `--offline` or `--mermaid local` so Mermaid diagram source is not sent to remote rendering APIs).
+   - Check if the user wants a custom `--title`, `--author`, `--cover`, `--screen-size`, or `--offline` mode (private docs should use `--offline` or `--mermaid local` so Mermaid diagram source is not sent to remote rendering APIs).
 
 2. **Run the converter script**
    Execute [scripts/md_to_epub.py](./scripts/md_to_epub.py) with Python 3:
@@ -35,9 +36,10 @@ Convert one or more Markdown files (or a directory of `.md` files) into a valida
    Useful flags:
    - `--title "My Spec"` / `--author "Name"` — override inferred frontmatter/H1 metadata.
    - `--split-level 2` (default) — splits single Markdown files on H1/H2 into Kindle chapters with TOC entries (`0` = single chapter, `1` = H1 only).
-   - `--table-mode auto` (default) — automatically turns wide tables (`>= 4` columns or wide rows) into stacked key-value cards readable on 6.8" Kindle Paperwhite screens (`cards` or `table` to override).
+   - `--screen-size standard` (default) — sets Kindle screen-size class for auto table reflow, Mermaid PNG sizing, and optional Pillow image downscaling (`compact` = 6" / 1072×1448, `standard` = 7" / 1264×1680, `large` = 10"+ / 1860×2480).
+   - `--table-mode auto` (default) — automatically turns wide tables into stacked key-value cards sized to `--screen-size` (`cards` or `table` to override).
    - `--mermaid auto|local|kroki|ink|none` — renders Mermaid fenced blocks to opaque-white PNGs (`local` uses `mmdc`/`merman-cli`; `auto` falls back to Kroki POST API unless `--offline` is passed; always falls back safely to a code block on failure).
-   - `--code-wrap 48` — optionally hard-wrap long code lines for strict narrow-screen fit.
+   - `--code-wrap 0|auto|N` — hard-wrap long code lines (`0` = soft CSS `pre-wrap` [default]; `auto` = match `--screen-size`; or explicit column count like `52`).
    - `--cover path/to/cover.jpg` — embed a raster cover image (sets both EPUB 3 `cover-image` and EPUB 2 `<meta name="cover">`).
 
 3. **Verify validation output**

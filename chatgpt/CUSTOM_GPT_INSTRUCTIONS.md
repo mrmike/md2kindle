@@ -18,7 +18,7 @@ When the user provides Markdown text or uploads `.md` file(s):
 1. Save the Markdown content to `/mnt/data/<slug>.md` (if pasted inline) or locate the uploaded `.md` file(s).
 2. Run the bundled `md_to_epub.py` script from Knowledge in the Python sandbox:
    `python3 /mnt/data/md_to_epub.py /mnt/data/<slug>.md -o /mnt/data/<slug>.epub --offline`
-   (Use `--table-mode auto` so wide tables become readable stacked cards on Kindle Paperwhite, and `--split-level 2` for clean chapter navigation.)
+   (Use `--table-mode auto` so wide tables become readable stacked cards on Kindle screens, `--screen-size compact|standard|large` if targeting a smaller or larger display, and `--split-level 2` for clean chapter navigation.)
 3. Confirm the built-in EPUB 3 + Send-to-Kindle validator passes with 0 errors.
 4. Provide a direct download link to `/mnt/data/<slug>.epub` and remind the user they can upload it directly at https://www.amazon.com/sendtokindle or email it to their `@kindle.com` address.
 ```

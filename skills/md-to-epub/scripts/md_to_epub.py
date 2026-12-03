@@ -4,13 +4,13 @@
 # dependencies = []
 # ///
 """
-md_to_epub.py — Convert Markdown file(s) into a Kindle Paperwhite & Send-to-Kindle
+md_to_epub.py — Convert Markdown file(s) into a Kindle & Send-to-Kindle
 optimized EPUB 3 e-book.
 
 Zero required third-party dependencies (runs cleanly on Python 3.9+ stdlib alone).
 Optionally leverages local `mmdc` / `merman-cli` for offline Mermaid rendering,
-`Pillow` for transparent-PNG flattening, and `latex2mathml` for LaTeX -> MathML
-if installed in the active Python environment.
+`Pillow` for transparent-PNG flattening and screen-fit image downscaling, and
+`latex2mathml` for LaTeX -> MathML if installed in the active Python environment.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ import zipfile
 import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple, Union
 
 try:
     from PIL import Image as PILImage  # type: ignore
@@ -49,11 +49,11 @@ except ImportError:
 
 
 # ---------------------------------------------------------------------------
-# Kindle Paperwhite & Dark-Mode–Safe CSS
+# Kindle & Dark-Mode–Safe CSS
 # ---------------------------------------------------------------------------
 # Note: Intentionally avoids hardcoding `color`, `background-color`,
-# `font-family`, or fixed `line-height` on `body`/`p` so Kindle Paperwhite
-# Dark Mode, custom fonts (Bookerly/Literata), and font-size scaling all work.
+# `font-family`, or fixed `line-height` on `body`/`p` so Kindle Dark Mode,
+# custom fonts, and reader font-size/margin controls work across all Kindles.
 KINDLE_CSS = """\
 body {
   margin: 0;
@@ -96,6 +96,8 @@ h4, h5, h6 {
 p {
   margin: 0 0 0.75em 0;
   text-align: left;
+  widows: 2;
+  orphans: 2;
 }
 
 ul, ol {
@@ -105,6 +107,8 @@ ul, ol {
 
 li {
   margin-bottom: 0.35em;
+  widows: 2;
+  orphans: 2;
 }
 
 hr {
@@ -137,6 +141,7 @@ pre {
   margin: 0.75em 0 1em 0;
   white-space: pre-wrap;
   word-wrap: break-word;
+  overflow-wrap: break-word;
   page-break-inside: avoid;
   break-inside: avoid;
 }
@@ -164,9 +169,10 @@ pre code {
   margin-bottom: 0.35em;
 }
 
-/* Native compact tables (2-3 columns) */
+/* Native compact tables */
 table {
   width: 100%;
+  table-layout: auto;
   border-collapse: collapse;
   margin: 0.8em 0 1.05em 0;
   font-size: 0.9em;
@@ -177,6 +183,8 @@ th, td {
   padding: 0.4em 0.5em;
   text-align: left;
   vertical-align: top;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
 }
 
 th {
@@ -184,7 +192,7 @@ th {
   border-bottom: 2px solid currentColor;
 }
 
-/* Narrow-screen stacked cards for wide tables (>= 4 cols) */
+/* Stacked key-value cards for wide tables on Kindle displays */
 .kv-card {
   border: 1px solid #888888;
   border-left: 4px solid currentColor;
@@ -309,6 +317,71 @@ class BookMeta:
     description: str = ""
 
 
+@dataclass(frozen=True)
+class ScreenProfile:
+    """Generic Kindle screen-size class parameters (model-agnostic)."""
+
+    name: str
+    max_image_width: int
+    max_image_height: int
+    table_max_cols: int
+    table_max_row_chars: int
+    recommended_code_wrap: int
+
+
+# Default (`standard`) targets 7" 300 PPI Kindle screens (1264x1680) while
+# `compact` (6" class) and `large` (10"+ class) cover smaller and larger Kindles.
+SCREEN_PROFILES: Dict[str, ScreenProfile] = {
+    "compact": ScreenProfile(
+        name="compact",
+        max_image_width=1072,
+        max_image_height=1448,
+        table_max_cols=3,
+        table_max_row_chars=80,
+        recommended_code_wrap=42,
+    ),
+    "standard": ScreenProfile(
+        name="standard",
+        max_image_width=1264,
+        max_image_height=1680,
+        table_max_cols=3,
+        table_max_row_chars=105,
+        recommended_code_wrap=52,
+    ),
+    "large": ScreenProfile(
+        name="large",
+        max_image_width=1860,
+        max_image_height=2480,
+        table_max_cols=5,
+        table_max_row_chars=160,
+        recommended_code_wrap=74,
+    ),
+}
+DEFAULT_SCREEN_SIZE = "standard"
+
+
+def resolve_screen_profile(screen_size: str = DEFAULT_SCREEN_SIZE) -> ScreenProfile:
+    key = (screen_size or DEFAULT_SCREEN_SIZE).strip().lower()
+    if key not in SCREEN_PROFILES:
+        valid = ", ".join(SCREEN_PROFILES.keys())
+        raise ValueError(f"Unknown screen size '{screen_size}'. Expected one of: {valid}.")
+    return SCREEN_PROFILES[key]
+
+
+def resolve_code_wrap(code_wrap: Union[int, str], profile: ScreenProfile) -> int:
+    if isinstance(code_wrap, str):
+        val = code_wrap.strip().lower()
+        if val == "auto":
+            return profile.recommended_code_wrap
+        parsed = int(val)
+        if parsed < 0:
+            raise ValueError("--code-wrap must be >= 0 or 'auto'.")
+        return parsed
+    if code_wrap < 0:
+        raise ValueError("code_wrap must be >= 0.")
+    return code_wrap
+
+
 # ---------------------------------------------------------------------------
 # Helpers: XML, Frontmatter, Image Handling, Mermaid Rendering, MathML
 # ---------------------------------------------------------------------------
@@ -365,6 +438,52 @@ def flatten_png_if_possible(data: bytes) -> bytes:
     return data
 
 
+def optimize_image_for_kindle(
+    data: bytes, ext: str, max_width: int, max_height: int
+) -> bytes:
+    """Flatten PNG transparency and proportionally downscale oversized images when Pillow is available."""
+    fmt = ext.lstrip(".").lower()
+    if PILImage is None or fmt not in ("png", "jpg", "jpeg"):
+        return data
+    try:
+        from io import BytesIO
+
+        img = PILImage.open(BytesIO(data))
+        changed = False
+
+        if fmt == "png" and (
+            img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info)
+        ):
+            bg = PILImage.new("RGB", img.size, (255, 255, 255))
+            rgba = img.convert("RGBA")
+            bg.paste(rgba, mask=rgba.split()[3])
+            img = bg
+            changed = True
+
+        if img.width > max_width or img.height > max_height:
+            resample = (
+                getattr(PILImage, "Resampling", PILImage).LANCZOS
+                if hasattr(PILImage, "Resampling") or hasattr(PILImage, "LANCZOS")
+                else 1
+            )
+            img.thumbnail((max_width, max_height), resample)
+            changed = True
+
+        if not changed:
+            return data
+
+        out = BytesIO()
+        if fmt == "png":
+            img.save(out, format="PNG", optimize=True)
+        else:
+            if img.mode not in ("RGB", "L"):
+                img = img.convert("RGB")
+            img.save(out, format="JPEG", quality=88, optimize=True)
+        return out.getvalue()
+    except Exception:
+        return flatten_png_if_possible(data) if fmt == "png" else data
+
+
 def latex_to_kindle_mathml(expr: str, display: bool = False) -> Optional[str]:
     """Convert LaTeX to Kindle-safe Presentation MathML (stripping <menclose> and annotations)."""
     if l2m is None:
@@ -385,11 +504,18 @@ def latex_to_kindle_mathml(expr: str, display: bool = False) -> Optional[str]:
 
 
 def render_mermaid_png(
-    code: str, mode: str, offline: bool, warnings: List[str]
+    code: str,
+    mode: str,
+    offline: bool,
+    warnings: List[str],
+    profile: Optional[ScreenProfile] = None,
 ) -> Optional[bytes]:
-    """Render Mermaid diagram code to an opaque-white PNG using a safe fallback chain."""
+    """Render Mermaid diagram code to an opaque-white PNG sized for Kindle displays."""
     if mode == "none":
         return None
+
+    active_profile = profile or SCREEN_PROFILES[DEFAULT_SCREEN_SIZE]
+    css_width = max(480, active_profile.max_image_width // 2)
 
     # 1. Local CLI: mmdc or merman-cli
     if mode in ("auto", "local"):
@@ -400,13 +526,30 @@ def render_mermaid_png(
                 dst = Path(td) / "diag.png"
                 src.write_text(code, encoding="utf-8")
                 proc = subprocess.run(
-                    [mmdc, "-i", str(src), "-o", str(dst), "-b", "white", "-s", "2"],
+                    [
+                        mmdc,
+                        "-i",
+                        str(src),
+                        "-o",
+                        str(dst),
+                        "-b",
+                        "white",
+                        "-w",
+                        str(css_width),
+                        "-s",
+                        "2",
+                    ],
                     capture_output=True,
                     text=True,
                     timeout=30,
                 )
                 if proc.returncode == 0 and dst.exists():
-                    return flatten_png_if_possible(dst.read_bytes())
+                    return optimize_image_for_kindle(
+                        dst.read_bytes(),
+                        "png",
+                        active_profile.max_image_width,
+                        active_profile.max_image_height,
+                    )
 
         merman = shutil.which("merman-cli")
         if merman:
@@ -421,7 +564,12 @@ def render_mermaid_png(
                     timeout=30,
                 )
                 if proc.returncode == 0 and dst.exists():
-                    return flatten_png_if_possible(dst.read_bytes())
+                    return optimize_image_for_kindle(
+                        dst.read_bytes(),
+                        "png",
+                        active_profile.max_image_width,
+                        active_profile.max_image_height,
+                    )
 
         if mode == "local":
             warnings.append("Mermaid local renderer (mmdc/merman-cli) not found; using code fallback.")
@@ -447,7 +595,12 @@ def render_mermaid_png(
                 if resp.status == 200:
                     data = resp.read()
                     if data.startswith(b"\x89PNG"):
-                        return flatten_png_if_possible(data)
+                        return optimize_image_for_kindle(
+                            data,
+                            "png",
+                            active_profile.max_image_width,
+                            active_profile.max_image_height,
+                        )
         except Exception as exc:
             warnings.append(f"Kroki Mermaid render failed ({exc}); trying fallback.")
             if mode == "kroki":
@@ -459,13 +612,21 @@ def render_mermaid_png(
             payload = ('{"code":' + json_escape(code) + ',"mermaid":{"theme":"neutral"}}').encode("utf-8")
             compressed = zlib.compress(payload, level=9)
             encoded = base64.urlsafe_b64encode(compressed).decode("ascii")
-            url = f"https://mermaid.ink/img/pako:{encoded}?type=png&bgColor=ffffff&width=1200&scale=2"
+            url = (
+                f"https://mermaid.ink/img/pako:{encoded}"
+                f"?type=png&bgColor=ffffff&width={css_width}&scale=2"
+            )
             req = urllib.request.Request(url, headers={"User-Agent": "md2kindle/1.0"})
             with urllib.request.urlopen(req, timeout=20) as resp:
                 if resp.status == 200:
                     data = resp.read()
                     if data.startswith(b"\x89PNG"):
-                        return flatten_png_if_possible(data)
+                        return optimize_image_for_kindle(
+                            data,
+                            "png",
+                            active_profile.max_image_width,
+                            active_profile.max_image_height,
+                        )
         except Exception as exc:
             warnings.append(f"mermaid.ink render failed ({exc}); using code fallback.")
 
@@ -488,13 +649,15 @@ class MarkdownToKindleXHTML:
         table_mode: str = "auto",
         mermaid_mode: str = "auto",
         offline: bool = False,
-        code_wrap: int = 0,
+        code_wrap: Union[int, str] = 0,
+        screen_size: str = DEFAULT_SCREEN_SIZE,
     ) -> None:
         self.base_dir = base_dir
+        self.profile = resolve_screen_profile(screen_size)
         self.table_mode = table_mode
         self.mermaid_mode = mermaid_mode
         self.offline = offline
-        self.code_wrap = code_wrap
+        self.code_wrap = resolve_code_wrap(code_wrap, self.profile)
         self.assets: Dict[str, Asset] = {}
         self.warnings: List[str] = []
         self._img_counter = 0
@@ -531,8 +694,9 @@ class MarkdownToKindleXHTML:
                 f"Image '{path.name}' is SVG; Amazon Send-to-Kindle recommends PNG/JPEG for diagrams."
             )
         data = path.read_bytes()
-        if ext == "png":
-            data = flatten_png_if_possible(data)
+        data = optimize_image_for_kindle(
+            data, ext, self.profile.max_image_width, self.profile.max_image_height
+        )
         return self.register_image_bytes(data, ext, mtype)
 
     def _collect_footnotes(self, md_text: str) -> str:
@@ -631,8 +795,8 @@ class MarkdownToKindleXHTML:
         text = re.sub(r"(?<!\*)\*(?!\s)(.+?)(?<!\s)\*(?!\*)", r"<em>\1</em>", text)
         text = re.sub(r"(?<!\w)_(?!\s)(.+?)(?<!\s)_(?!\w)", r"<em>\1</em>", text)
 
-        # Restore stashed XHTML fragments
-        for token, frag in placeholders.items():
+        # Restore stashed XHTML fragments (reverse order resolves nested placeholders like code inside links)
+        for token, frag in reversed(list(placeholders.items())):
             text = text.replace(token, frag)
         return text
 
@@ -652,9 +816,12 @@ class MarkdownToKindleXHTML:
         avg_row_chars = (
             sum(sum(len(c) for c in r) for r in rows) / max(len(rows), 1)
         )
-        use_cards = (
-            self.table_mode == "cards"
-            or (self.table_mode == "auto" and (col_count >= 4 or avg_row_chars > 95))
+        use_cards = self.table_mode == "cards" or (
+            self.table_mode == "auto"
+            and (
+                col_count > self.profile.table_max_cols
+                or avg_row_chars > self.profile.table_max_row_chars
+            )
         )
         if use_cards:
             cards: List[str] = []
@@ -746,7 +913,13 @@ class MarkdownToKindleXHTML:
                 code_str = "\n".join(code_lines)
 
                 if lang == "mermaid":
-                    png = render_mermaid_png(code_str, self.mermaid_mode, self.offline, self.warnings)
+                    png = render_mermaid_png(
+                        code_str,
+                        self.mermaid_mode,
+                        self.offline,
+                        self.warnings,
+                        profile=self.profile,
+                    )
                     if png:
                         href = self.register_image_bytes(png, "png", "image/png")
                         out.append(
@@ -1025,8 +1198,11 @@ def build_epub(
     table_mode: str = "auto",
     mermaid_mode: str = "auto",
     offline: bool = False,
-    code_wrap: int = 0,
+    code_wrap: Union[int, str] = 0,
+    screen_size: str = DEFAULT_SCREEN_SIZE,
 ) -> Tuple[Path, List[str]]:
+    profile = resolve_screen_profile(screen_size)
+    resolved_wrap = resolve_code_wrap(code_wrap, profile)
     meta = BookMeta()
     all_raw_chapters: List[Tuple[str, str, Path]] = []
 
@@ -1071,7 +1247,7 @@ def build_epub(
     global_fn_defs: Dict[str, str] = {}
     cleaned_chapters: List[Tuple[str, str, Path]] = []
     for c_title, c_md, c_dir in all_raw_chapters:
-        tmp_conv = MarkdownToKindleXHTML(c_dir)
+        tmp_conv = MarkdownToKindleXHTML(c_dir, screen_size=profile.name)
         stripped_md = tmp_conv._collect_footnotes(c_md)
         global_fn_defs.update(tmp_conv._fn_defs)
         cleaned_chapters.append((c_title, stripped_md, c_dir))
@@ -1082,7 +1258,8 @@ def build_epub(
             table_mode=table_mode,
             mermaid_mode=mermaid_mode,
             offline=offline,
-            code_wrap=code_wrap,
+            code_wrap=resolved_wrap,
+            screen_size=profile.name,
         )
         conv.assets = shared_assets
         conv._img_counter = len(shared_assets)
@@ -1091,7 +1268,7 @@ def build_epub(
         warnings.extend(conv.warnings)
         chapters.append(Chapter(cid=f"ch{idx:02d}", title=c_title, body_html=body_html, footnotes=fns))
 
-    # Optional cover image
+    # Optional cover image (preserve high-res cover up to 1600x2560 across all Kindles)
     cover_asset: Optional[Asset] = None
     if cover_path:
         if not cover_path.exists():
@@ -1099,8 +1276,12 @@ def build_epub(
         c_ext = cover_path.suffix.lstrip(".").lower() or "jpg"
         c_mtype = mimetypes.guess_type(cover_path.name)[0] or "image/jpeg"
         c_bytes = cover_path.read_bytes()
-        if c_ext == "png":
-            c_bytes = flatten_png_if_possible(c_bytes)
+        c_bytes = optimize_image_for_kindle(
+            c_bytes,
+            c_ext,
+            max(profile.max_image_width, 1600),
+            max(profile.max_image_height, 2560),
+        )
         cover_asset = Asset(
             href=f"images/cover.{c_ext}",
             media_type=c_mtype,
@@ -1322,7 +1503,7 @@ def resolve_inputs(raw_inputs: List[str]) -> List[Path]:
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         prog="md_to_epub.py",
-        description="Convert Markdown file(s) into a Kindle Paperwhite–optimized EPUB 3 e-book.",
+        description="Convert Markdown file(s) into a Kindle-optimized EPUB 3 e-book.",
     )
     parser.add_argument("inputs", nargs="+", help="Input Markdown file(s) or directory of .md files.")
     parser.add_argument("-o", "--output", help="Output .epub file path (default: <first-input>.epub).")
@@ -1338,10 +1519,19 @@ def main(argv: Optional[List[str]] = None) -> int:
         help="Heading level to split chapters on for single-file input (0=none, 1=H1, 2=H1+H2; default: 2).",
     )
     parser.add_argument(
+        "--screen-size",
+        choices=list(SCREEN_PROFILES.keys()),
+        default=DEFAULT_SCREEN_SIZE,
+        help=(
+            "Target Kindle screen size class for table reflow, diagram sizing, and image scaling "
+            "(compact=6\", standard=7\" [default], large=10\"+)."
+        ),
+    )
+    parser.add_argument(
         "--table-mode",
         choices=["auto", "cards", "table"],
         default="auto",
-        help="How to render tables for Kindle screen width (default: auto — cards for >=4 cols).",
+        help="How to render tables for Kindle screen width (default: auto — cards for wide tables).",
     )
     parser.add_argument(
         "--mermaid",
@@ -1356,9 +1546,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     )
     parser.add_argument(
         "--code-wrap",
-        type=int,
-        default=0,
-        help="Hard-wrap code block lines at N characters (0 = soft CSS pre-wrap; try 48 for strict Kindle fit).",
+        default="0",
+        help=(
+            "Hard-wrap code block lines at N characters, 'auto' (match --screen-size), "
+            "or 0 for soft CSS pre-wrap (default: 0)."
+        ),
     )
     parser.add_argument(
         "--validate",
@@ -1376,7 +1568,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = parser.parse_args(argv)
     try:
         input_paths = resolve_inputs(args.inputs)
-    except FileNotFoundError as exc:
+        profile = resolve_screen_profile(args.screen_size)
+        resolved_code_wrap = resolve_code_wrap(args.code_wrap, profile)
+    except (FileNotFoundError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
 
@@ -1398,7 +1592,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         table_mode=args.table_mode,
         mermaid_mode=args.mermaid,
         offline=args.offline,
-        code_wrap=args.code_wrap,
+        code_wrap=resolved_code_wrap,
+        screen_size=args.screen_size,
     )
 
     for w in build_warnings:
