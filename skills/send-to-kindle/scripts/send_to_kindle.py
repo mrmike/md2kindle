@@ -553,14 +553,14 @@ def cmd_send(args: argparse.Namespace) -> int:
 def main(argv: Optional[list] = None) -> int:
     parser = argparse.ArgumentParser(
         prog="send_to_kindle.py",
-        description="Optional EPUB delivery to Kindle Paperwhite (web, smtp, app, mailapp, resend).",
+        description="Optional EPUB delivery to Kindle (web, smtp, app, mailapp, resend).",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_send = sub.add_parser("send", help="Deliver an EPUB file to Kindle.")
     p_send.add_argument("epub", help="Path to the .epub file.")
     p_send.add_argument("--method", choices=["auto", "web", "smtp", "app", "mailapp", "resend"], default="auto")
-    p_send.add_argument("--to", help="Kindle email address (e.g. user.pw@kindle.com).")
+    p_send.add_argument("--to", help="Kindle email address (e.g. user.reader@kindle.com).")
     p_send.add_argument("--from-email", help="Approved sender email address.")
     p_send.add_argument("--provider", choices=["gmail", "fastmail", "icloud", "custom"], help="SMTP preset override.")
     p_send.add_argument("--dry-run", action="store_true", help="Validate config and print planned action without sending.")

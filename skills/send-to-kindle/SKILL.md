@@ -1,7 +1,7 @@
 ---
 name: send-to-kindle
 description: >-
-  Optionally deliver an EPUB e-book to a user's Kindle Paperwhite using safe,
+  Optionally deliver an EPUB e-book to a user's Kindle using safe,
   ToS-compliant adapters (zero-config Amazon Send-to-Kindle web handoff,
   automated SMTP email to @kindle.com, macOS Send to Kindle.app / Mail.app,
   or Resend API). Use when the user explicitly asks to send or email an EPUB
@@ -18,7 +18,7 @@ metadata:
 
 # Send EPUB to Kindle (Optional Delivery Skill)
 
-Deliver a local `.epub` file to a Kindle Paperwhite using pluggable, zero-dependency, ToS-compliant adapters.
+Deliver a local `.epub` file to a Kindle using pluggable, zero-dependency, ToS-compliant adapters.
 
 ## Security Rules (Mandatory)
 

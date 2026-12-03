@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "md2kindle",
-      "description": "Convert Markdown docs into Kindle Paperwhite EPUB 3 e-books and optionally send to Kindle.",
+      "description": "Convert Markdown docs into Kindle EPUB 3 e-books and optionally send to Kindle.",
       "version": "1.0.0",
       "source": "./"
     }

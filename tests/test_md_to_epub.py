@@ -38,7 +38,7 @@ Compact 2-column table:
 | Key | Value |
 | --- | --- |
 | Format | EPUB 3 |
-| Target | Paperwhite |
+| Target | Kindle |
 
 Wide 4-column table (should become stacked cards in auto mode):
 
@@ -106,6 +106,91 @@ class TestMdToEpub(unittest.TestCase):
                 # Ensure Kindle Dark Mode isn't broken by hardcoded body text/background colors
                 self.assertNotIn("color: #000", css)
                 self.assertNotIn("background-color: #fff", css)
+
+    def test_screen_size_profiles_and_auto_code_wrap(self):
+        std = md_to_epub.resolve_screen_profile("standard")
+        self.assertEqual((std.max_image_width, std.max_image_height), (1264, 1680))
+        self.assertEqual(md_to_epub.resolve_code_wrap("auto", std), 52)
+
+        compact = md_to_epub.resolve_screen_profile("compact")
+        large = md_to_epub.resolve_screen_profile("large")
+        self.assertLess(compact.max_image_width, std.max_image_width)
+        self.assertGreater(large.max_image_width, std.max_image_width)
+
+        # Medium-density 3-column table (~92 chars/row): cards on compact, native table on standard/large
+        md_content = (
+            "# Tables & Code\n\n"
+            "See [`docs/guide.md`](./docs/guide.md) for details.\n\n"
+            "| Field | Description | Notes |\n"
+            "| --- | --- | --- |\n"
+            "| Endpoint | Primary synchronization handler service path | Retries with exponential backoff policy |\n\n"
+            "```text\n"
+            + ("x" * 70)
+            + "\n```\n"
+        )
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            md_file = tmp / "profiles.md"
+            md_file.write_text(md_content, encoding="utf-8")
+
+            compact_epub = tmp / "compact.epub"
+            md_to_epub.build_epub(
+                inputs=[md_file],
+                output=compact_epub,
+                mermaid_mode="none",
+                offline=True,
+                screen_size="compact",
+                code_wrap="auto",
+            )
+            self.assertEqual(md_to_epub.validate_epub(compact_epub)[0], [])
+            with zipfile.ZipFile(compact_epub, "r") as zf:
+                ch1 = zf.read("OEBPS/ch01.xhtml").decode("utf-8")
+                self.assertIn("<code>docs/guide.md</code>", ch1)
+                self.assertIn('class="kv-card"', ch1)
+                self.assertIn(("x" * 42) + "\n" + ("x" * 28), ch1)
+
+            standard_epub = tmp / "standard.epub"
+            rc = md_to_epub.main(
+                [
+                    str(md_file),
+                    "-o",
+                    str(standard_epub),
+                    "--screen-size",
+                    "standard",
+                    "--code-wrap",
+                    "auto",
+                    "--mermaid",
+                    "none",
+                    "--offline",
+                ]
+            )
+            self.assertEqual(rc, 0)
+            self.assertEqual(md_to_epub.validate_epub(standard_epub)[0], [])
+            with zipfile.ZipFile(standard_epub, "r") as zf:
+                ch1 = zf.read("OEBPS/ch01.xhtml").decode("utf-8")
+                self.assertIn("<code>docs/guide.md</code>", ch1)
+                self.assertIn("<table>", ch1)
+                self.assertNotIn('class="kv-card"', ch1)
+                self.assertIn(("x" * 52) + "\n" + ("x" * 18), ch1)
+
+            # 4-column table stays native table on large screens
+            wide_md = tmp / "wide.md"
+            wide_md.write_text(
+                "# Wide\n\n| A | B | C | D |\n| --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 |\n",
+                encoding="utf-8",
+            )
+            large_epub = tmp / "large.epub"
+            md_to_epub.build_epub(
+                inputs=[wide_md],
+                output=large_epub,
+                mermaid_mode="none",
+                offline=True,
+                screen_size="large",
+            )
+            with zipfile.ZipFile(large_epub, "r") as zf:
+                ch1 = zf.read("OEBPS/ch01.xhtml").decode("utf-8")
+                self.assertIn("<table>", ch1)
+                self.assertNotIn('class="kv-card"', ch1)
 
     def test_local_image_embedding(self):
         # Minimal valid 1x1 PNG

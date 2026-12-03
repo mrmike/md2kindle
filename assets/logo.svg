@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" width="640" height="240" role="img" aria-label="md2kindle — Kindle Paperwhite logo">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" width="640" height="240" role="img" aria-label="md2kindle — Kindle logo">
   <defs>
     <linearGradient id="bezelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#2b2f36"/>
@@ -17,7 +17,7 @@
   <!-- Subtle rounded badge backdrop that works in both GitHub light & dark modes -->
   <rect x="8" y="8" width="624" height="224" rx="22" fill="#f6f4ee" stroke="#d4d0c5" stroke-width="2"/>
 
-  <!-- Kindle Paperwhite Device Illustration (Left) -->
+  <!-- Kindle Device Illustration (Left) -->
   <g transform="translate(46, 22)" filter="url(#deviceShadow)">
     <!-- Outer matte-black bezel -->
     <rect x="0" y="0" width="144" height="196" rx="16" fill="url(#bezelGrad)" stroke="#3e444e" stroke-width="1.5"/>
@@ -38,7 +38,7 @@
     <rect x="23" y="76" width="98" height="24" rx="3" fill="#e2ded0" stroke="#222222" stroke-width="1"/>
     <line x1="26" y1="76" x2="26" y2="100" stroke="#111111" stroke-width="2.5"/>
     <text x="33" y="87" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7.8" font-weight="700" fill="#181818"># Markdown</text>
-    <text x="33" y="96" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7.5" fill="#3a3a37">-&gt; Paperwhite</text>
+    <text x="33" y="96" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="7.5" fill="#3a3a37">-&gt; Kindle</text>
 
     <line x1="23" y1="112" x2="121" y2="112" stroke="#333333" stroke-width="2" stroke-linecap="round"/>
     <line x1="23" y1="121" x2="112" y2="121" stroke="#555555" stroke-width="1.8" stroke-linecap="round"/>
@@ -51,7 +51,7 @@
     <text x="121" y="161" text-anchor="end" font-family="system-ui, -apple-system, sans-serif" font-size="7" fill="#555555">100%</text>
 
     <!-- Bottom chin wordmark -->
-    <text x="72" y="185" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10" font-weight="600" letter-spacing="2.2" fill="#9ca3af">paperwhite</text>
+    <text x="72" y="185" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10" font-weight="600" letter-spacing="2.2" fill="#9ca3af">kindle</text>
   </g>
 
   <!-- Right Wordmark & Tagline -->
@@ -64,7 +64,7 @@
     <text x="0" y="76" font-family="Georgia, 'Times New Roman', serif" font-size="52" font-weight="700" fill="#141619" letter-spacing="-1">md2kindle</text>
 
     <!-- Subtitle -->
-    <text x="2" y="106" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="500" fill="#44474d">Markdown to Kindle Paperwhite EPUB 3</text>
+    <text x="2" y="106" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="16" font-weight="500" fill="#44474d">Markdown to Kindle EPUB 3</text>
     <text x="2" y="128" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" fill="#63676e">for AGY, Claude Code, Codex, ChatGPT, Gemini &amp; Cursor</text>
   </g>
 </svg>

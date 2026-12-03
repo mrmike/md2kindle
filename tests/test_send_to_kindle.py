@@ -19,7 +19,7 @@ class TestSendToKindle(unittest.TestCase):
         self.assertIsNotNone(warn)
         self.assertIn("Verify Request", warn)
 
-        ok = stk.check_kindle_prefix_similarity("alice@gmail.com", "alice.pw99@kindle.com")
+        ok = stk.check_kindle_prefix_similarity("alice@gmail.com", "alice.k99@kindle.com")
         self.assertIsNone(ok)
 
     def test_dry_run_web_and_smtp(self):
@@ -34,7 +34,7 @@ class TestSendToKindle(unittest.TestCase):
             res_smtp = stk.deliver_smtp(
                 epub,
                 cfg={"smtp_provider": "gmail"},
-                to_email="alice.pw99@kindle.com",
+                to_email="alice.k99@kindle.com",
                 from_email="alice@gmail.com",
                 provider_override="gmail",
                 dry_run=True,
@@ -53,7 +53,7 @@ class TestSendToKindle(unittest.TestCase):
             res = stk.deliver_smtp(
                 epub,
                 cfg={"smtp_provider": "gmail"},
-                to_email="alice.pw99@kindle.com",
+                to_email="alice.k99@kindle.com",
                 from_email="alice@gmail.com",
                 provider_override="gmail",
                 dry_run=True,
@@ -70,7 +70,7 @@ class TestSendToKindle(unittest.TestCase):
                 stk.save_config(
                     {
                         "delivery": "smtp",
-                        "to_email": "alice.pw@kindle.com",
+                        "to_email": "alice.reader@kindle.com",
                         "smtp_password": "SHOULD_NEVER_BE_SAVED",
                         "resend_api_key": "SECRET_KEY",
                     }

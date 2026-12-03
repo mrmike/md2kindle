@@ -14,9 +14,9 @@
 
 1. **Whitelist your sender on Amazon**
    - Open `https://www.amazon.com/mycd` -> **Preferences** -> **Personal Document Settings**.
-   - Find your **Send-to-Kindle E-Mail** (e.g., `yourname.pw@kindle.com`).
+   - Find your **Send-to-Kindle E-Mail** (e.g., `yourname.reader@kindle.com`).
    - Add your **exact** sender email address to **Approved Personal Document E-mail List** (Amazon requires the full email address, not just a domain).
-   - **Avoid the "Verify Request" loop**: If your sender is `alice@gmail.com` and your Kindle is `alice@kindle.com`, Amazon frequently asks for manual email confirmation on every send. Rename your Kindle address prefix (e.g., `alice.pw99@kindle.com`) to eliminate prompts.
+   - **Avoid the "Verify Request" loop**: If your sender is `alice@gmail.com` and your Kindle is `alice@kindle.com`, Amazon frequently asks for manual email confirmation on every send. Rename your Kindle address prefix (e.g., `alice.k99@kindle.com`) to eliminate prompts.
 
 2. **Create an App Password**
    - **Gmail** (`18 MB` safe raw cap): `https://myaccount.google.com/apppasswords` (requires 2FA).
@@ -30,7 +30,7 @@
    ```
    For headless/CI environments:
    ```bash
-   export KINDLE_TO_EMAIL="alice.pw99@kindle.com"
+   export KINDLE_TO_EMAIL="alice.k99@kindle.com"
    export KINDLE_FROM_EMAIL="alice@gmail.com"
    export KINDLE_SMTP_PROVIDER="gmail"
    export KINDLE_SMTP_PASSWORD="<app-password>"

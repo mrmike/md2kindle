@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/logo.svg" alt="md2kindle — Kindle Paperwhite logo" width="640" />
+  <img src="./assets/logo.svg" alt="md2kindle — Kindle logo" width="640" />
 </p>
 
 <p align="center">
@@ -9,7 +9,7 @@
   <img src="https://img.shields.io/badge/Standard-Agent_Skills-6366f1.svg" alt="Agent Skills Open Standard" />
 </p>
 
-Cross-agent AI skills & plugins for converting Markdown documents into **Kindle Paperwhite–optimized EPUB 3 e-books** (`md-to-epub`) and **optionally delivering them to Kindle** (`send-to-kindle`).
+Cross-agent AI skills & plugins for converting Markdown documents into **Kindle-optimized EPUB 3 e-books** (`md-to-epub`) and **optionally delivering them to Kindle** (`send-to-kindle`).
 
 Built once on the **Agent Skills Open Standard** (`SKILL.md`) with thin native manifests so a single repository works across **Antigravity (AGY)**, **Claude Code**, **OpenAI Codex**, **ChatGPT**, **Gemini CLI**, **Cursor**, and **`skills.sh`**.
 
@@ -18,9 +18,9 @@ Built once on the **Agent Skills Open Standard** (`SKILL.md`) with thin native m
 ## Why md2kindle?
 
 - **Zero required dependencies**: Both skills run on Python 3.9+ standard library alone—no `pip install`, no `node_modules`, and no broken virtualenvs inside sandboxed AI agent shells.
-- **Kindle Paperwhite & Send-to-Kindle (KFX) compliant**:
+- **Kindle & Send-to-Kindle (KFX) compliant across all Kindle displays**:
   - Uncompressed `mimetype` entry first with empty extra header, strict UTF-8 XML (no BOM, no `&nbsp;`), and dual `nav.xhtml` + `toc.ncx` navigation for Kindle's *Go To → Table of Contents*.
-  - **Narrow-screen table reflow**: Wide 4+ column tables automatically convert into readable stacked key-value cards on 6.8"–7" E-Ink displays (`--table-mode auto|cards|table`).
+  - **Responsive Kindle screen-size profiles**: Defaults to 7" 300 PPI (`standard`, 1264×1680) with `compact` (6" class) and `large` (10"+ class) presets (`--screen-size compact|standard|large`) to adapt wide-table card reflow (`--table-mode auto|cards|table`), Mermaid diagram width, and optional image downscaling across all Kindles.
   - **Dark-Mode & font-slider safe CSS**: Never hardcodes body text color, background, or font family.
   - **Rich Markdown**: YAML frontmatter, automatic chapter splitting on H1/H2, GitHub Alerts (`[!NOTE]` / `[!WARNING]` / ...), Kindle pop-up footnotes (`noteref`/`footnote`), task lists, local image embedding, optional LaTeX → MathML (stripping `<menclose>` to avoid Amazon KFX Error E016), and Mermaid rendering (`mmdc`/`merman-cli` → Kroki POST → `mermaid.ink` → clean code fallback).
   - **Built-in self-validator** runs automatically on every generated `.epub`.
@@ -37,7 +37,7 @@ Built once on the **Agent Skills Open Standard** (`SKILL.md`) with thin native m
 
 | Skill | Required? | Purpose |
 |---|---|---|
-| [`skills/md-to-epub`](./skills/md-to-epub/SKILL.md) | Core | Convert `.md` file(s) or folders into validated Kindle Paperwhite EPUB 3 |
+| [`skills/md-to-epub`](./skills/md-to-epub/SKILL.md) | Core | Convert `.md` file(s) or folders into validated Kindle EPUB 3 |
 | [`skills/send-to-kindle`](./skills/send-to-kindle/SKILL.md) | Optional | Deliver `.epub` files to Kindle via `web`, `smtp`, `app`, `mailapp`, or `resend` |
 
 ---
@@ -98,24 +98,25 @@ cd md2kindle
 ### 1. Ask Your AI Agent Naturally
 Once installed, just prompt your agent (AGY, Claude Code, Codex, Cursor, Gemini CLI):
 
-- *"Convert `docs/architecture.md` to a Kindle Paperwhite EPUB."*
+- *"Convert `docs/architecture.md` to a Kindle EPUB."*
 - *"Package all Markdown files in `docs/` into an offline EPUB called `handbook.epub` with wide tables formatted as cards."*
 - *"Convert this spec to EPUB and send it to my Kindle."*
 
 ### 2. Direct CLI — Markdown to Kindle EPUB 3
 ```bash
-# Convert a single Markdown file (auto-validates EPUB 3 + KFX compliance)
+# Convert a single Markdown file (defaults to 7" 300 PPI standard profile; auto-validates EPUB 3 + KFX)
 python3 skills/md-to-epub/scripts/md_to_epub.py spec.md -o spec.epub
 
-# Private docs folder (offline Mermaid fallback), custom metadata, strict 48-char code wrap
+# Private docs folder (offline Mermaid fallback), custom metadata, auto code wrap for screen size
 python3 skills/md-to-epub/scripts/md_to_epub.py docs/ -o handbook.epub \
   --title "Engineering Handbook" \
   --author "Your Team" \
   --offline \
-  --code-wrap 48
+  --code-wrap auto
 
-# Add a cover image and force stacked cards for all tables
+# Target a compact 6" or large 10"+ Kindle screen, add a cover image, and force stacked cards
 python3 skills/md-to-epub/scripts/md_to_epub.py spec.md -o spec.epub \
+  --screen-size compact \
   --cover cover.jpg \
   --table-mode cards
 ```
@@ -144,7 +145,7 @@ See [`skills/send-to-kindle/references/delivery-setup.md`](./skills/send-to-kind
 md2kindle/
 ├── AGENTS.md                        # Contributor & AI-agent repository rules
 ├── assets/
-│   └── logo.svg                     # Kindle Paperwhite project logo
+│   └── logo.svg                     # Kindle project logo
 ├── skills/
 │   ├── md-to-epub/                  # Core skill (Agent Skills Open Standard)
 │   │   ├── SKILL.md
